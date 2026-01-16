@@ -1,0 +1,55 @@
+services:
+  nginx:
+    image: nginx:1.29.1-alpine
+    container_name: nginx
+    volumes:
+      - .:/var/www/apptica/site
+      - ./docker/nginx/conf.d:/etc/nginx/conf.d
+      - ./docker/nginx/log:/var/log/nginx
+    ports:
+      - "8080:80"
+    depends_on:
+      - php-fpm
+
+  php-fpm:
+    build: ./docker/php-fpm
+    container_name: php-fpm
+    restart: unless-stopped
+    working_dir: /var/www/apptica/site
+    volumes:
+      - ./docker/php-fpm/php.ini:/etc/php/8.3/fpm/conf.d/99-overrides.ini
+      - ./docker/php-fpm/php-fpm.conf:/etc/php/8.3/fpm/pool.d/z-overrides.conf
+      - ./docker/php-fpm/log:/var/log/php-fpm
+      - .:/var/www/apptica/site
+    depends_on:
+      - postgres
+
+  postgres:
+    image: postgres:17.7
+    container_name: postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=root
+      - POSTGRES_PASSWORD=password
+      - POSTGRES_DB=apptica
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  postgres_test:
+    image: postgres:17.7
+    container_name: postgres_test
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=root
+      - POSTGRES_PASSWORD=password
+      - POSTGRES_DB=apptica_test
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata_test:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
+  pgdata_test:
